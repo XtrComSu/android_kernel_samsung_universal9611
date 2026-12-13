@@ -28,6 +28,7 @@ on:
   push:
     branches:
       - ksun-susfs
+      - xt-ci
 
 # Queue pushes instead of running builds in parallel; a build triggered while
 # another is running starts automatically when the current one finishes.
