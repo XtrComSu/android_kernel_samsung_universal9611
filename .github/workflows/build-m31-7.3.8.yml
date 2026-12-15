@@ -84,6 +84,9 @@ jobs:
           cp "$K/.config" out/config
           mkdir -p ak3
           cp -r AnyKernel3/. ak3/
+          # ship the progressive bootloop guard (anykernel.sh xt_install_guard
+          # looks for $PWD/xtbootguard; build_kernel.py does the same for 4.14)
+          [ -d extras/xtbootguard ] && cp -r extras/xtbootguard ak3/xtbootguard
           cp out/Image ak3/Image
           cp out/exynos9611-m31.dtb ak3/dtb
           (cd ak3 && zip -qr ../XTKernel-m31-7.3.8-stage0.zip .)

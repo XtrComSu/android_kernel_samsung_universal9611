@@ -116,19 +116,23 @@
 		ranges;
 
 		/*
-		 * ramoops for Stage 0 diagnostics.  Address derived from vendor
-		 * debug-snapshot layout: DSS_START_ADDR 0xF9000000 +
-		 * DSS_LOG_PSTORE_OFFSET 0xD10000 = 0xF9D10000.
-		 * MUST be verified against the bootloader /proc/iomem before
-		 * relying on it (see stage1-gap.md Stage 0.5 risk note).
+		 * ramoops for Stage-0 diagnostics — EXACT vendor layout.
+		 * Vendor lib/debug-snapshot-pstore.c registers a ramoops
+		 * platform_device with: record=512K, console=512K,
+		 * ftrace=512K, pmsg=512K, dump_oops=1, at the
+		 * "log_pstore" DT node (0xF9D10000, 2 MB).
+		 * 4.14 order: dump, console, ftrace, pmsg
+		 * 7.x  order: dmesg, console, pmsg, ftrace  -> dump+console
+		 * land at the same offsets (0x0, 0x80000), so the vendor ROM
+		 * can read mainline's dmesg/console-ramoops after restore.
 		 */
 		ramoops@f9d10000 {
 			compatible = "ramoops";
 			reg = <0x0 0xf9d10000 0x0 0x200000>;
-			record-size = <0x40000>;
-			console-size = <0x40000>;
-			ftrace-size = <0x0>;
-			pmsg-size = <0x0>;
+			record-size = <0x80000>;
+			console-size = <0x80000>;
+			ftrace-size = <0x80000>;
+			pmsg-size = <0x80000>;
 			no-map;
 		};
 	};
