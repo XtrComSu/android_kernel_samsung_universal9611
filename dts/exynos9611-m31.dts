@@ -33,7 +33,14 @@
 	};
 
 	chosen {
-		/* earlycon=exynos850,0x13820000 may also be passed on cmdline */
+		/*
+		 * Stage-0 capture: ignore_loglevel makes printk reach the pstore
+		 * console region (bootloader passes console=ram loglevel=4, which
+		 * would hide everything below KERN_ERR).  "earlycon" uses
+		 * stdout-path.  If the bootloader overwrites this with its own
+		 * bootargs, we simply fall back to loglevel=4 behaviour.
+		 */
+		bootargs = "ignore_loglevel earlycon";
 		stdout-path = "serial0:115200n8";
 	};
 };
