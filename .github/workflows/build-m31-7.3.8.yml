@@ -1,0 +1,85 @@
+name: Build M31 mainline 7.3.8 (Stage 0)
+
+# Builds the mainline Linux 7.3.8 kernel with the Exynos 9611 / Galaxy M31
+# device tree added in dts/ (Stage 0 bring-up: earlycon + ramoops diagnostics).
+#
+# Push to branch `m31-7.3.8` (or run manually) -> Image + exynos9611-m31.dtb +
+# AnyKernel3 package as artifacts.  NOT a daily-driver kernel: no display,
+# no UFS/rootfs, no modem on mainline yet.  Flash only through XT Flash-Guard.
+
+on:
+  push:
+    branches:
+      - m31-7.3.8
+  workflow_dispatch:
+
+concurrency:
+  group: m31-7.3.8-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout packaging repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev perl python3 \
+            xz-utils zip unzip cpio ca-certificates
+
+      - name: Fetch linux 7.3.8 and inject M31 DTS
+        run: |
+          set -euxo pipefail
+          curl -fsSL -o /tmp/linux-7.3.8.tar.xz \
+            "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz"
+          echo "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec  /tmp/linux-7.3.8.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/linux-7.3.8.tar.xz -C "$RUNNER_TEMP"
+          K="$RUNNER_TEMP/linux-7.3.8"
+          cp dts/exynos9611.dtsi dts/exynos9611-m31.dts "$K/arch/arm64/boot/dts/exynos/"
+          grep -q 'exynos9611-m31.dtb' "$K/arch/arm64/boot/dts/exynos/Makefile" || \
+            printf 'dtb-$(CONFIG_ARCH_EXYNOS) += exynos9611-m31.dtb\n' >> "$K/arch/arm64/boot/dts/exynos/Makefile"
+          echo "K=$K" >> "$GITHUB_ENV"
+
+      - name: Build mainline Image + DTB
+        run: |
+          set -euxo pipefail
+          cd "$K"
+          make ARCH=arm64 LLVM=1 defconfig
+          make ARCH=arm64 LLVM=1 -j"$(nproc)" Image dtbs 2>&1 | tee build.log
+          ls -la arch/arm64/boot/Image arch/arm64/boot/dts/exynos/exynos9611-m31.dtb
+
+      - name: Package AnyKernel3 + artifacts
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          cp "$K/arch/arm64/boot/Image" out/Image
+          cp "$K/arch/arm64/boot/dts/exynos/exynos9611-m31.dtb" out/exynos9611-m31.dtb
+          cp "$K/build.log" out/build.log
+          cp "$K/.config" out/config
+          mkdir -p ak3
+          cp -r AnyKernel3/. ak3/
+          cp out/Image ak3/Image
+          cp out/exynos9611-m31.dtb ak3/dtb
+          (cd ak3 && zip -qr ../XTKernel-m31-7.3.8-stage0.zip .)
+          ls -la out XTKernel-m31-7.3.8-stage0.zip
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m31-7.3.8-${{ github.run_number }}
+          path: |
+            out/Image
+            out/exynos9611-m31.dtb
+            out/build.log
+            out/config
+            XTKernel-m31-7.3.8-stage0.zip
+          if-no-files-found: warn

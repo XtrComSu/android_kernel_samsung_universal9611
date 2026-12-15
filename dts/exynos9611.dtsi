@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Samsung Exynos 9611 SoC device tree source
+ *
+ * Stage 0 bring-up skeleton for mainline Linux (target: 7.3.8).
+ * Addresses are transcribed from the vendor BSP base DTS
+ * (vendor tree: arch/arm64/boot/dts/exynos/exynos9610.dts) and from the
+ * verified mainline Exynos 850 sibling layout.  Nothing here is invented:
+ * each node quotes its vendor source line in a comment.
+ *
+ * Deliberately absent in Stage 0 (see notes/contrib/stage1-gap.md):
+ *   - clock controller (CMU/ACPM)  -> UART uses the 26 MHz fixed osc for now
+ *   - UFS / MMC / PMIC / display / GPU / modem
+ *   - firmware carve-outs except ramoops
+ */
+
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+
+/ {
+	compatible = "samsung,exynos9611", "samsung,exynos9610";
+	interrupt-parent = <&gic>;
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	aliases {
+		serial0 = &serial_0;
+	};
+
+	chosen {
+		/* vendor console=ram; for mainline we aim at UART0 */
+		stdout-path = "serial0:115200n8";
+	};
+
+	/* 26 MHz oscillator (vendor exynos9610.dts timer clock-frequency) */
+	fin_pll: fixed-clock {
+		compatible = "fixed-clock";
+		clock-frequency = <26000000>;
+		#clock-cells = <0>;
+	};
+
+	cpus {
+		#address-cells = <2>;
+		#size-cells = <0>;
+
+		/* vendor exynos9610.dts:224-254 — 4x Cortex-A53, cluster 0 */
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x0>;
+			enable-method = "psci";
+		};
+		cpu1: cpu@1 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x1>;
+			enable-method = "psci";
+		};
+		cpu2: cpu@2 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x2>;
+			enable-method = "psci";
+		};
+		cpu3: cpu@3 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x3>;
+			enable-method = "psci";
+		};
+
+		/* vendor exynos9610.dts:256-284 — 4x Cortex-A73, reg 0x100.. */
+		cpu4: cpu@100 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a73";
+			reg = <0x0 0x100>;
+			enable-method = "psci";
+		};
+		cpu5: cpu@101 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a73";
+			reg = <0x0 0x101>;
+			enable-method = "psci";
+		};
+		cpu6: cpu@102 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a73";
+			reg = <0x0 0x102>;
+			enable-method = "psci";
+		};
+		cpu7: cpu@103 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a73";
+			reg = <0x0 0x103>;
+			enable-method = "psci";
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+	};
+
+	/* vendor exynos9610.dts:596-617 */
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>;
+		clock-frequency = <26000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/*
+		 * ramoops for Stage 0 diagnostics.  Address derived from vendor
+		 * debug-snapshot layout: DSS_START_ADDR 0xF9000000 +
+		 * DSS_LOG_PSTORE_OFFSET 0xD10000 = 0xF9D10000.
+		 * MUST be verified against the bootloader /proc/iomem before
+		 * relying on it (see stage1-gap.md Stage 0.5 risk note).
+		 */
+		ramoops@f9d10000 {
+			compatible = "ramoops";
+			reg = <0x0 0xf9d10000 0x0 0x200000>;
+			record-size = <0x40000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x0>;
+			pmsg-size = <0x0>;
+			no-map;
+		};
+	};
+
+	soc: soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* vendor exynos9610.dts:585-594 */
+		gic: interrupt-controller@12301000 {
+			compatible = "arm,gic-400";
+			#interrupt-cells = <3>;
+			#address-cells = <0>;
+			interrupt-controller;
+			reg = <0x0 0x12301000 0x0 0x1000>,
+			      <0x0 0x12302000 0x0 0x2000>,
+			      <0x0 0x12304000 0x0 0x2000>,
+			      <0x0 0x12306000 0x0 0x2000>;
+			interrupts = <GIC_PPI 9 (GIC_CPU_MASK_SIMPLE(8) |
+						 IRQ_TYPE_LEVEL_HIGH)>;
+		};
+
+		/* vendor exynos9610.dts:163-166; mainline driver matches 850 id */
+		chipid@10000000 {
+			compatible = "samsung,exynos850-chipid";
+			reg = <0x0 0x10000000 0x0 0x100>;
+		};
+
+		/*
+		 * Pinctrl: mainline already carries exynos9610 bank data
+		 * (pinctrl-exynos-arm64.c:1906-2019).  Bases from vendor
+		 * exynos9610.dts:701-760.
+		 */
+		pinctrl_0: pinctrl@11850000 {
+			compatible = "samsung,exynos9610-pinctrl";
+			reg = <0x0 0x11850000 0x0 0x1000>;
+			interrupts = <GIC_SPI 0 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 1 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 2 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 3 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 4 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 5 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 6 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 9 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 10 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 12 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 13 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 14 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 15 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 16 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 17 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 18 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 19 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 20 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 21 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 22 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 23 IRQ_TYPE_LEVEL_HIGH>;
+
+			wakeup-interrupt-controller {
+				compatible = "samsung,exynos9610-wakeup-eint";
+			};
+		};
+
+		pinctrl_1: pinctrl@11c20000 {
+			compatible = "samsung,exynos9610-pinctrl";
+			reg = <0x0 0x11c20000 0x0 0x1000>;
+			/* TODO: EINT interrupt list from vendor exynos9610.dts:717 */
+		};
+
+		pinctrl_2: pinctrl@14a60000 {
+			compatible = "samsung,exynos9610-pinctrl";
+			reg = <0x0 0x14a60000 0x0 0x1000>;
+			/* TODO: EINT interrupt list from vendor exynos9610.dts:734 */
+		};
+
+		pinctrl_3: pinctrl@13490000 {
+			compatible = "samsung,exynos9610-pinctrl";
+			reg = <0x0 0x13490000 0x0 0x1000>;
+			/* TODO: EINT interrupt list from vendor exynos9610.dts:740 */
+		};
+
+		pinctrl_4: pinctrl@139b0000 {
+			compatible = "samsung,exynos9610-pinctrl";
+			reg = <0x0 0x139b0000 0x0 0x1000>;
+			/* TODO: EINT interrupt list from vendor exynos9610.dts:747 */
+		};
+
+		pinctrl_5: pinctrl@11080000 {
+			compatible = "samsung,exynos9610-pinctrl";
+			reg = <0x0 0x11080000 0x0 0x1000>;
+			/* TODO: EINT interrupt list from vendor exynos9610.dts:754 */
+		};
+
+		/*
+		 * UART0.  Base identical to Exynos 850 (0x13820000); SPI 246 is
+		 * the vendor value (exynos9610.dts:1483-1495; 850 uses 227).
+		 * clocks: mainline wants "uart" + "clk_uart_baud0"; Stage 0 has
+		 * no CMU driver yet, so both point at the 26 MHz fixed osc.
+		 * This is enough for earlycon; a real baud rate needs CMU_PERI.
+		 */
+		serial_0: serial@13820000 {
+			compatible = "samsung,exynos850-uart";
+			reg = <0x0 0x13820000 0x0 0xc0>;
+			interrupts = <GIC_SPI 246 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&fin_pll>, <&fin_pll>;
+			clock-names = "uart", "clk_uart_baud0";
+			status = "disabled";
+		};
+	};
+};

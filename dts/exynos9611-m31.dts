@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Samsung Galaxy M31 (SM-M315F, "m31", board universal9611)
+ *
+ * Stage 0 mainline bring-up target: earlycon + pstore/ramoops only.
+ * Memory map transcribed from vendor exynos9610.dts:138-152 (three 2 GB banks).
+ */
+
+/dts-v1/;
+
+#include "exynos9611.dtsi"
+
+/ {
+	model = "Samsung Galaxy M31 (SM-M315F)";
+	compatible = "samsung,m31", "samsung,exynos9611", "samsung,exynos9610";
+
+	/* vendor exynos9610.dts:138-141 */
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x0 0x80000000>;
+	};
+
+	/* vendor exynos9610.dts:143-146 */
+	memory@880000000 {
+		device_type = "memory";
+		reg = <0x8 0x80000000 0x0 0x80000000>;
+	};
+
+	/* vendor exynos9610.dts:148-151 */
+	memory@900000000 {
+		device_type = "memory";
+		reg = <0x9 0x00000000 0x0 0x80000000>;
+	};
+
+	chosen {
+		/* earlycon=exynos850,0x13820000 may also be passed on cmdline */
+		stdout-path = "serial0:115200n8";
+	};
+};
+
+&serial_0 {
+	status = "okay";
+};
