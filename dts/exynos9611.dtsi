@@ -95,9 +95,17 @@
 		};
 	};
 
+	/*
+	 * Vendor exynos9610.dts:380-386 — the 9611 secure monitor implements
+	 * PSCI 0.2 ("arm,psci"), not PSCI 1.0.  Matching the vendor node keeps
+	 * CPU_ON/OFF/SUSPEND calls identical to the running vendor kernel.
+	 */
 	psci {
-		compatible = "arm,psci-1.0";
+		compatible = "arm,psci";
 		method = "smc";
+		cpu_suspend = <0xC4000001>;
+		cpu_off = <0x84000002>;
+		cpu_on = <0xC4000003>;
 	};
 
 	/* vendor exynos9610.dts:596-617 */
