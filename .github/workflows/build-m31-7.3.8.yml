@@ -54,7 +54,15 @@ jobs:
           set -euxo pipefail
           cd "$K"
           make ARCH=arm64 LLVM=1 defconfig
-          make ARCH=arm64 LLVM=1 -j"$(nproc)" Image dtbs 2>&1 | tee build.log
+          # Stage-0 diagnostics: arm64 defconfig only has PSTORE_RAM=m; we need
+          # pstore/ramoops + console + pmsg built in for earlycon/ramoops capture.
+          scripts/config --file .config \
+            -e PSTORE -e PSTORE_RAM -e PSTORE_CONSOLE -e PSTORE_PMSG \
+            -e SERIAL_SAMSUNG -e SERIAL_SAMSUNG_CONSOLE
+          make ARCH=arm64 LLVM=1 olddefconfig
+          grep -E '^CONFIG_(PSTORE|SERIAL_SAMSUNG)' .config || true
+          # build only our DTB (dtbs builds ~1100 boards and is very slow)
+          make ARCH=arm64 LLVM=1 -j"$(nproc)" Image exynos9611-m31.dtb 2>&1 | tee build.log
           ls -la arch/arm64/boot/Image arch/arm64/boot/dts/exynos/exynos9611-m31.dtb
 
       - name: Package AnyKernel3 + artifacts
