@@ -2733,7 +2733,7 @@
 		hw-rev = <UFS_VER_0005>;
 
 		/* power mode change */
-		ufs,pmd-attr-lane = /bits/ 8 <1>;
+		ufs,pmd-attr-lane = /bits/ 8 <2>;  /* XT: UFS 2.1 2-lane experiment (stock=1) */
 		ufs,pmd-attr-gear = /bits/ 8 <3>;
 
 		/* hiberantion */
