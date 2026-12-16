@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - m31-7.3.8
+      - m31-7.3.8-stage1
   workflow_dispatch:
 
 concurrency:
@@ -44,7 +45,7 @@ jobs:
           echo "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec  /tmp/linux-7.3.8.tar.xz" | sha256sum -c -
           tar -xJf /tmp/linux-7.3.8.tar.xz -C "$RUNNER_TEMP"
           K="$RUNNER_TEMP/linux-7.3.8"
-          cp dts/exynos9611.dtsi dts/exynos9611-m31.dts "$K/arch/arm64/boot/dts/exynos/"
+          cp dts/exynos9611.dtsi dts/exynos9611-m31.dts dts/exynos9611-pinctrl.dtsi "$K/arch/arm64/boot/dts/exynos/"
           grep -q 'exynos9611-m31.dtb' "$K/arch/arm64/boot/dts/exynos/Makefile" || \
             printf 'dtb-$(CONFIG_ARCH_EXYNOS) += exynos9611-m31.dtb\n' >> "$K/arch/arm64/boot/dts/exynos/Makefile"
           echo "K=$K" >> "$GITHUB_ENV"
@@ -89,8 +90,8 @@ jobs:
           [ -d extras/xtbootguard ] && cp -r extras/xtbootguard ak3/xtbootguard
           cp out/Image ak3/Image
           cp out/exynos9611-m31.dtb ak3/dtb
-          (cd ak3 && zip -qr ../XTKernel-m31-7.3.8-stage0.zip .)
-          ls -la out XTKernel-m31-7.3.8-stage0.zip
+          (cd ak3 && zip -qr ../XTKernel-m31-7.3.8-stage1.zip .)
+          ls -la out XTKernel-m31-7.3.8-stage1.zip
 
       - name: Upload artifacts
         if: always()
@@ -102,5 +103,5 @@ jobs:
             out/exynos9611-m31.dtb
             out/build.log
             out/config
-            XTKernel-m31-7.3.8-stage0.zip
+            XTKernel-m31-7.3.8-stage1.zip
           if-no-files-found: warn

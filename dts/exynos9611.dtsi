@@ -24,6 +24,14 @@
 
 	aliases {
 		serial0 = &serial_0;
+		/* mainline pinctrl driver maps controller instance by alias id:
+		 * 0 ALIVE, 1 CMGP, 2 DISPAUD, 3 FSYS, 4 TOP, 5 SHUB */
+		pinctrl0 = &pinctrl_0;
+		pinctrl1 = &pinctrl_1;
+		pinctrl2 = &pinctrl_2;
+		pinctrl3 = &pinctrl_3;
+		pinctrl4 = &pinctrl_4;
+		pinctrl5 = &pinctrl_5;
 	};
 
 	chosen {
@@ -172,71 +180,55 @@
 		};
 
 		/*
-		 * Pinctrl: mainline already carries exynos9610 bank data
-		 * (pinctrl-exynos-arm64.c:1906-2019).  Bases from vendor
-		 * exynos9610.dts:701-760.
+		 * Pin controllers — mainline has native Exynos 9610 pinctrl
+		 * support (drivers/pinctrl/samsung/pinctrl-exynos-arm64.c,
+		 * exynos9610_pin_ctrl; instance selected by alias pinctrl0..5:
+		 * 0 ALIVE, 1 CMGP, 2 DISPAUD, 3 FSYS, 4 TOP, 5 SHUB).
+		 * Bases: vendor exynos9610.dts:701-760.
+		 *
+		 * Wakeup EINT banks exist only in ALIVE (gpa0-2) and CMGP (gpm*),
+		 * so only those two need a wakeup-interrupt-controller child.
+		 * Per-bank GIC_SPI lists + bank gpio nodes live in
+		 * exynos9611-pinctrl.dtsi (generated from the vendor pinctrl dtsi).
 		 */
 		pinctrl_0: pinctrl@11850000 {
 			compatible = "samsung,exynos9610-pinctrl";
 			reg = <0x0 0x11850000 0x0 0x1000>;
-			interrupts = <GIC_SPI 0 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 1 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 2 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 3 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 4 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 5 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 6 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 9 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 10 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 12 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 13 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 14 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 15 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 16 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 17 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 18 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 19 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 20 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 21 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 22 IRQ_TYPE_LEVEL_HIGH>,
-				     <GIC_SPI 23 IRQ_TYPE_LEVEL_HIGH>;
 
 			wakeup-interrupt-controller {
-				compatible = "samsung,exynos9610-wakeup-eint";
+				compatible = "samsung,exynos9610-wakeup-eint",
+					     "samsung,exynos7-wakeup-eint";
 			};
 		};
 
 		pinctrl_1: pinctrl@11c20000 {
 			compatible = "samsung,exynos9610-pinctrl";
 			reg = <0x0 0x11c20000 0x0 0x1000>;
-			/* TODO: EINT interrupt list from vendor exynos9610.dts:717 */
+
+			wakeup-interrupt-controller {
+				compatible = "samsung,exynos9610-wakeup-eint",
+					     "samsung,exynos7-wakeup-eint";
+			};
 		};
 
 		pinctrl_2: pinctrl@14a60000 {
 			compatible = "samsung,exynos9610-pinctrl";
 			reg = <0x0 0x14a60000 0x0 0x1000>;
-			/* TODO: EINT interrupt list from vendor exynos9610.dts:734 */
 		};
 
 		pinctrl_3: pinctrl@13490000 {
 			compatible = "samsung,exynos9610-pinctrl";
 			reg = <0x0 0x13490000 0x0 0x1000>;
-			/* TODO: EINT interrupt list from vendor exynos9610.dts:740 */
 		};
 
 		pinctrl_4: pinctrl@139b0000 {
 			compatible = "samsung,exynos9610-pinctrl";
 			reg = <0x0 0x139b0000 0x0 0x1000>;
-			/* TODO: EINT interrupt list from vendor exynos9610.dts:747 */
 		};
 
 		pinctrl_5: pinctrl@11080000 {
 			compatible = "samsung,exynos9610-pinctrl";
 			reg = <0x0 0x11080000 0x0 0x1000>;
-			/* TODO: EINT interrupt list from vendor exynos9610.dts:754 */
 		};
 
 		/*
@@ -252,7 +244,10 @@
 			interrupts = <GIC_SPI 246 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&fin_pll>, <&fin_pll>;
 			clock-names = "uart", "clk_uart_baud0";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart0_bus>;
 			status = "disabled";
 		};
+
 	};
 };

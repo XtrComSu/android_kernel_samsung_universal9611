@@ -9,6 +9,7 @@
 /dts-v1/;
 
 #include "exynos9611.dtsi"
+#include "exynos9611-pinctrl.dtsi"
 
 / {
 	model = "Samsung Galaxy M31 (SM-M315F)";
